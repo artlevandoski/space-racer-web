@@ -1,0 +1,20 @@
+{
+  "name": "space-racer-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Space Racer for the web: slide through the glowing lane and dodge ships to score points.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pixi.js": "^8.23.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

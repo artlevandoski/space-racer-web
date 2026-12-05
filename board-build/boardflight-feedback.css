@@ -1,0 +1,756 @@
+/*
+ * The feedback layer's own styles, loaded into a shadow root (docs/feedback-plan.md section 5.4).
+ *
+ * A template, but nothing in it is per-build. Everything that varies between one game's button and
+ * another's -- colour, opacity, size, corner -- is set as an inline style by
+ * `boardflight-feedback.js`, from the settings the API resolved, because those are the values a
+ * developer picked and this file must not be a second opinion about them. What is filled in here is
+ * the update card's look, every doubled-at placeholder a token of `packages/shared/src/layer-look.ts`
+ * (docs/update-button-plan.md section 8.4), so that the card and the unlock moment stay one family
+ * and the playground's copy of the card can be held to this one.
+ *
+ * Plain ASCII, like the script: a stylesheet with no charset of its own is decoded in the
+ * document's encoding, and this one is linked from a stranger's page. `run_webapp.py` checks it.
+ *
+ * Styled to Board's console rather than to a browser's defaults, for the reason `FeedbackSheet`
+ * gives on Android: a grey system dialog over somebody's game reads as an SDK they forgot to
+ * remove. The palette is Board's, from design/tokens/colors.css.
+ *
+ * Everything is scoped by the shadow root, so these are plain class names rather than the `bf-`
+ * dance the dashboard needs. `:host` is the only thing the page can see, and it is a
+ * pointer-events-none full-screen box -- the game keeps every click this layer is not using.
+ */
+
+:host {
+  all: initial;
+}
+
+.bf-button,
+.bf-scrim,
+.bf-panel {
+  /* The game's font may be anything, including nothing. This is the console's stack. */
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  box-sizing: border-box;
+}
+
+/* ------------------------------------------------------------------------------ the button */
+
+.bf-button {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  /* The host does not take clicks; this does, and only over its own area. */
+  pointer-events: auto;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 24%);
+  transition: transform 120ms ease-out;
+  transform: var(--bf-place, none);
+}
+
+/*
+ * Every transform here composes with `--bf-place`, the offset that centres a button on an edge.
+ * `drawButton` sets that property instead of setting `transform`, because an inline transform
+ * beats these rules outright -- which is what used to happen, and it meant a centred button had no
+ * hover state and could not have been popped either.
+ */
+.bf-button:hover,
+.bf-button:focus-visible {
+  transform: var(--bf-place, none) scale(1.06);
+}
+
+.bf-button:active {
+  transform: var(--bf-place, none) scale(0.96);
+}
+
+/* ------------------------------------------------------------------------ the report landed */
+
+/*
+ * Board's green and ivory, from design/tokens/colors.css, over the channel's own colours for as
+ * long as the check is up.
+ *
+ * `!important` because the three properties it overrides are set inline by `drawButton` from
+ * channel config, and inline wins. This is the layer's stylesheet overriding the layer's own
+ * inline styles on the layer's own element inside a shadow root nothing else can reach -- the
+ * usual argument against it (somebody downstream now cannot override) has no downstream here.
+ */
+.bf-button.is-sent {
+  background: #32c992 !important;
+  color: #fffef1 !important;
+  opacity: 1 !important;
+  animation: bf-pop 420ms ease-out;
+}
+
+/* The check draws itself on, from the elbow outward: a mark that is drawn reads as something that
+   just happened, where one that is simply there reads as a button that always looked like that.
+   21 is the polyline's own length in the SVG's 24-unit grid, rounded up. */
+.bf-check {
+  stroke-dasharray: 21;
+  stroke-dashoffset: 21;
+  animation: bf-draw 420ms ease-out forwards;
+}
+
+@keyframes bf-pop {
+  0%,
+  100% {
+    transform: var(--bf-place, none) scale(1);
+  }
+
+  50% {
+    transform: var(--bf-place, none) scale(1.18);
+  }
+}
+
+@keyframes bf-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* A player who has asked for less movement gets the colour and the mark, and no motion. */
+@media (prefers-reduced-motion: reduce) {
+  .bf-button.is-sent {
+    animation: none;
+  }
+
+  .bf-check {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------------------- the modal */
+
+.bf-scrim {
+  position: absolute;
+  inset: 0;
+  /* Above the button, which is a sibling in the same shadow root. Without this the button is
+     drawn over its own modal and stays clickable behind it -- the sheet already refuses to open
+     twice, so the symptom is a button that looks live and does nothing. */
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 45%);
+  pointer-events: auto;
+}
+
+.bf-panel {
+  width: min(520px, 90%);
+  max-height: 90%;
+  overflow-y: auto;
+  padding: 22px 24px;
+  background: #fffef1; /* ivory */
+  color: #000;
+  /*
+   * The sheet radius from design/tokens/radius.css, halved.
+   *
+   * The token is 36 px against the design's 1920-wide console; this stylesheet is plain CSS px
+   * against whatever viewport the bundle is opened at, which is routinely half that. Taking the
+   * token literally made the panel read as a squircle beside its own 20 px buttons.
+   */
+  border-radius: 28px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 32%);
+}
+
+/* Wider with the code beside the form than without it. A bundle patched before the code existed
+   has no second column, and its sheet is the width it always was rather than a gap. */
+.bf-panel.has-qr {
+  width: min(760px, 92%);
+}
+
+.bf-title {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.bf-kinds {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.bf-kinds .bf-chip {
+  flex: 1;
+}
+
+/*
+ * A button, in the app's own two faces: an ink fill for the thing the sheet is *for*, an ash
+ * fill for everything secondary, and the 20px button radius both share.
+ *
+ * Not the pill this used to be. A pill is BoardFlight's status-chip shape -- something that
+ * reports a state -- and every control here is a button.
+ */
+.bf-chip {
+  min-height: 44px;
+  padding: 11px 16px;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: inherit;
+  color: #000;
+  background: #ededE8; /* ash-raised */
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.bf-chip.is-on {
+  color: #fffef1;
+  background: #000; /* ink */
+}
+
+.bf-chip:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* A real textarea and the system keyboard. Nothing here draws its own. */
+.bf-message {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  padding: 12px;
+  font-size: 16px;
+  font-family: inherit;
+  color: #000;
+  background: #fff;
+  border: 1px solid rgb(0 0 0 / 8%);
+  border-radius: 20px;
+  resize: vertical;
+}
+
+.bf-counter {
+  padding: 6px 0;
+  font-size: 12px;
+  color: #4d4d4b;
+  text-align: right;
+}
+
+/*
+ * "Include a screenshot", on a row that looks like a BoardFlight setting: an ash face at the
+ * button radius, the whole of it a target rather than only the switch.
+ */
+.bf-shot-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #ededE8; /* ash raised */
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/*
+ * "Send anonymously", on a Board (docs/feedback-plan.md section 6.3): the same row, with one
+ * quieter line under its label saying what the switch does.
+ */
+.bf-name-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bf-name-note {
+  font-size: 12px;
+  line-height: 1.3;
+  color: #4d4d4b;
+}
+
+/*
+ * The real control, moved off-screen rather than hidden: `display: none` would take it out of
+ * the tab order and off every screen reader, and it is still the thing being operated.
+ */
+.bf-toggle-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0 0 0 0);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/*
+ * The switch itself, drawn to the client's `BoardToggle`: a 48x26 pill, ash when off and green
+ * when on, a white knob inset two, and the state written on the empty half of the track.
+ */
+.bf-toggle {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 26px;
+  border-radius: 999px;
+  background: #cfceC8; /* ash deep */
+  transition: background 160ms ease-out;
+}
+
+.bf-toggle::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 160ms ease-out;
+}
+
+.bf-toggle::after {
+  content: 'Off';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 24px;
+  line-height: 26px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #4d4d4b;
+}
+
+.bf-toggle-input:checked + .bf-toggle {
+  background: #32c992; /* green */
+}
+
+.bf-toggle-input:checked + .bf-toggle::before {
+  transform: translateX(22px);
+}
+
+.bf-toggle-input:checked + .bf-toggle::after {
+  content: 'On';
+  right: auto;
+  left: 0;
+  color: #fffef1; /* ivory */
+}
+
+/* The ring a remote leaves behind, on the pill rather than on the input nobody can see. */
+.bf-toggle-input:focus-visible + .bf-toggle {
+  outline: 2px solid #000000;
+  outline-offset: 2px;
+}
+
+.bf-status {
+  padding: 4px 0;
+  font-size: 14px;
+  color: #4d4d4b;
+}
+
+.bf-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding-top: 12px;
+}
+
+/*
+ * The way out of typing on a Board's screen: a code, and a line saying what it is for.
+ *
+ * The symbol is drawn as inline SVG at `viewBox` scale, so it is crisp at whatever size the
+ * panel ends up. `shape-rendering: crispEdges` matters more than it looks -- an antialiased
+ * module edge is the difference between a code a phone reads at a glance and one it hunts for.
+ *
+ * White, and not the panel's ivory: a reader expects dark on light, and the tinted neutrals the
+ * rest of this overlay is built from are exactly the sort of thing that turns a code half of
+ * phones read into one they all read.
+ */
+/*
+ * The form and the code, side by side, split by a rule.
+ *
+ * Stacked, the code read as a footnote to the form and made the sheet tall enough that Send
+ * needed scrolling to. Beside each other they are what they actually are: two ways to do the
+ * same thing, offered at the same moment.
+ *
+ * Below 640px there is no room for two columns, so they stack and the rule turns horizontal --
+ * a Board is always wide, but this same layer runs in whatever browser opens the bundle.
+ */
+.bf-columns {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.bf-form {
+  flex: 1;
+  min-width: 0;
+}
+
+.bf-qr-col {
+  flex: none;
+  /* Twenty wider than the code it holds, so the copy above has somewhere to breathe. Left
+     aligned like the form beside it: centred text in a left-aligned sheet reads as a different
+     component that wandered in. The code itself centres in the slack. */
+  width: 200px;
+  border-left: 1px solid rgba(0, 0, 0, 0.08);
+  padding-left: 20px;
+  box-sizing: content-box;
+}
+
+@media (max-width: 640px) {
+  .bf-columns { flex-direction: column; }
+  .bf-qr-col {
+    width: 100%;
+    border-left: 0;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    padding-left: 0;
+    padding-top: 16px;
+  }
+}
+
+.bf-qr {
+  display: block;
+  width: 180px;
+  height: 180px;
+  margin: 0 auto;
+  background: #ffffff;
+  shape-rendering: crispEdges;
+}
+
+.bf-qr-lead {
+  font-size: 16px;
+  font-weight: 700;
+  color: #000000;
+}
+
+.bf-qr-body {
+  padding: 4px 0 12px;
+  font-size: 14px;
+  color: #4d4d4b;
+}
+
+/* -------------------------------------------------------------------------- the update card */
+
+/*
+ * The update card (docs/update-button-plan.md sections 1 and 8; docs/feedback-plan.md section 14):
+ * one card at the top centre of the screen, over the game but not in its way, in one of five
+ * states -- `is-get` (no BoardFlight to install it: the code to scan), `is-restart` (the newer
+ * build is already on this Board), `is-update`, `is-updating` and `is-failed`.
+ *
+ * Drawn to the dark library the desktop app's window shows: its dialog surface and hairline, its
+ * pills, the brand mark with the purple tile lifted, and the console's type scale, because a Board
+ * is read from across a table. Not a modal, unlike the sheet -- no scrim, and the card takes clicks
+ * on itself and nowhere else, so a player can ignore it and keep playing. Beneath the scrim when the
+ * sheet is open, which is why it sets no z-index of its own.
+ *
+ * Every value is a token. A number typed here instead is a card that drifts from the unlock moment
+ * and from the playground's copy of it, which `harness-config.test.ts` would catch only for the
+ * copy.
+ */
+.bf-update {
+  position: absolute;
+  top: 24px;
+  /* Centred by its margins rather than by a transform: the entrance and the exit own `transform`. */
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  box-sizing: border-box;
+  width: min(640px, 92%);
+  padding: 24px 28px;
+  background: #17141F;
+  color: #FFFEF1;
+  border-radius: 28px;
+  box-shadow: inset 0 0 0 1px #FFFEF124, 0 24px 64px #0000008C;
+  font-family: 'BoardFlight Text', system-ui, sans-serif;
+  pointer-events: auto;
+  transform-origin: 50% 0;
+  animation: bf-update-in 260ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+
+/* The words and their buttons, then the code; wider for it. */
+.bf-update.has-qr {
+  width: min(800px, 92%);
+}
+
+/* A card that changes state in place -- the code's card becoming Restart -- is not a new arrival. */
+.bf-update.is-settled {
+  animation: none;
+}
+
+/* On its way out: it no longer takes a press, and it is gone from the tree when this ends. */
+.bf-update.is-leaving {
+  pointer-events: none;
+  animation: bf-update-out 160ms cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+}
+
+@keyframes bf-update-in {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.985);
+  }
+}
+
+@keyframes bf-update-out {
+  to {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+@keyframes bf-update-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bf-update-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/*
+ * The brand mark, `BrandMark`'s four tiles on the desktop app's page's wider view box, which leaves
+ * room for the purple tile to stand lifted off the board -- up and to the right, turned -- as it does
+ * there when the app is waiting. Ivory tiles on the dark surface.
+ */
+.bf-update-mark {
+  flex: none;
+  display: block;
+  width: 56px;
+  height: 56px;
+  overflow: visible;
+}
+
+.bf-mark-tile {
+  fill: #FFFEF1;
+}
+
+.bf-mark-lift {
+  fill: #7815FF;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translate(7px, -11px) rotate(10deg);
+}
+
+/* Waiting on an install, the tile does what it does on the desktop app's page while that loads. */
+.bf-update.is-updating .bf-mark-lift {
+  animation: bf-mark-lift 1600ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes bf-mark-lift {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+
+  45%,
+  60% {
+    transform: translate(7px, -11px) rotate(10deg);
+  }
+}
+
+.bf-update-main {
+  flex: 1;
+  min-width: 0;
+}
+
+/*
+ * One loud line. Cut at two lines rather than growing the card down the screen when a game's name
+ * is long, and broken anywhere rather than overflowing when it is one long word. The first line sits
+ * on the mark's centre line.
+ */
+.bf-update-title {
+  margin: 0;
+  padding-top: calc((56px - 1.15em) / 2);
+  font-family: 'BoardFlight Display', system-ui, sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Only the card with a code has one: what the code is for. */
+.bf-update-body {
+  margin: 8px 0 0;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: #FFFEF1BD;
+}
+
+.bf-update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+/*
+ * The library's pills: the brand purple for the one thing the card is for, glass for Later, and
+ * ivory for Quit on the card that cannot update -- the library's primary on dark. A press squashes;
+ * it never changes colour.
+ */
+.bf-pill {
+  min-height: 52px;
+  margin: 0;
+  padding: 0 26px;
+  border: 1px solid transparent;
+  border-radius: calc(52px / 2);
+  font-family: 'BoardFlight Display', system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+
+.bf-pill:active {
+  transform: scale(0.97);
+}
+
+/* The ring a remote leaves behind. */
+.bf-pill:focus-visible {
+  outline: 2px solid #FFFEF1;
+  outline-offset: 3px;
+}
+
+.bf-pill.is-brand {
+  background: #7815FF;
+  color: #FFFEF1;
+}
+
+.bf-pill.is-glass {
+  background: #FFFEF124;
+  border-color: #FFFEF147;
+  color: #FFFEF1;
+}
+
+.bf-pill.is-light {
+  background: #FFFEF1;
+  color: #000000;
+}
+
+/*
+ * The sheet's code on a white tile of its own. A game's page is a shorter address than the feedback
+ * form's, so the symbol has fewer modules; `.bf-qr` keeps its crisp edges and its own white field,
+ * and the tile is the padding round it.
+ */
+.bf-update-qr {
+  flex: none;
+  align-self: center;
+  box-sizing: border-box;
+  width: 168px;
+  height: 168px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 16px;
+  background: #FFFFFF;
+}
+
+/* How far an install has got, while it is installing. */
+.bf-update-progress {
+  position: relative;
+  height: 6px;
+  margin-top: 20px;
+  border-radius: calc(6px / 2);
+  background: #FFFEF124;
+  overflow: hidden;
+}
+
+.bf-update-progress-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  border-radius: inherit;
+  background: #7815FF;
+  transition: width 260ms cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+
+/* A Board is always wide; a phone or a narrow preview opening the same bundle puts the code below. */
+@media (max-width: 640px) {
+  .bf-update.has-qr {
+    flex-wrap: wrap;
+  }
+
+  .bf-update.has-qr .bf-update-main {
+    flex-basis: calc(100% - 56px - 20px);
+  }
+
+  .bf-update.has-qr .bf-update-qr {
+    margin-left: calc(56px + 20px);
+  }
+}
+
+/* Less movement asked for: the card fades in and out, and a waiting card's mark stands still. */
+@media (prefers-reduced-motion: reduce) {
+  .bf-update {
+    animation-name: bf-update-fade-in;
+  }
+
+  .bf-update.is-leaving {
+    animation-name: bf-update-fade-out;
+  }
+
+  .bf-update.is-updating .bf-mark-lift {
+    animation: none;
+  }
+
+  .bf-pill,
+  .bf-update-progress-bar {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------------ the link dialog */
+
+/*
+ * Adding a Board player to a BoardFlight profile (docs/achievements-plan.md section 7.5): the same
+ * panel as the feedback sheet, narrower, with the code in the middle of it. One column, because
+ * the code is the whole point and nothing else competes with it.
+ */
+.bf-panel.bf-link {
+  width: min(420px, 90%);
+  text-align: center;
+}
+
+.bf-link .bf-title {
+  margin-bottom: 8px;
+}
+
+.bf-link-body {
+  margin: 0 0 16px;
+  font-size: 15px;
+  color: #000000;
+}
+
+.bf-link .bf-qr {
+  width: 220px;
+  height: 220px;
+}
+
+.bf-link-code {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: #4d4d4b;
+  overflow-wrap: anywhere;
+}
+
+.bf-link-status {
+  margin: 8px 0 0;
+  font-weight: 600;
+  color: #000000;
+}
+
+.bf-link .bf-actions {
+  justify-content: center;
+}

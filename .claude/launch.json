@@ -1,0 +1,26 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "space-racer-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 8138,
+      "autoPort": false
+    },
+    {
+      "name": "space-racer-preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "preview"],
+      "port": 8139,
+      "autoPort": false
+    },
+    {
+      "name": "space-racer-legacy",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8137", "--directory", "C:/Other Projects/space-racer-web/legacy-web"],
+      "port": 8137,
+      "autoPort": false
+    }
+  ]
+}
