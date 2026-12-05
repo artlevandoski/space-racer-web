@@ -498,6 +498,8 @@ export class SpaceRacerGame {
   }
 
   private startRun(): void {
+    // The website's leaderboard overlay (public/leaderboard.js) listens for these two events.
+    window.dispatchEvent(new CustomEvent("spaceracer:runstart"));
     this.phase = "waiting";
     this.countdownTime = 0;
     this.countdownShown = 0;
@@ -527,6 +529,7 @@ export class SpaceRacerGame {
   private endRun(): void {
     this.endScore.text = String(this.score);
     this.setScreen("end");
+    window.dispatchEvent(new CustomEvent("spaceracer:runend", { detail: { score: this.score, lap: this.lap } }));
   }
 
   private startCrash(): void {
