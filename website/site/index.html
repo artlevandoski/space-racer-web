@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Space Racer | Slide, dodge, and race through seven sectors</title>
+<meta name="description" content="Space Racer: slide through the glowing lane, dodge rival ships, and race through seven sectors of space. Play free in your browser.">
+<meta name="theme-color" content="#071522">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Space Racer">
+<meta property="og:description" content="Slide through the glowing lane and dodge ships to score points. Play free in your browser.">
+<meta property="og:image" content="https://spaceracer.totgu.com/og-image.jpg">
+<meta property="og:url" content="https://spaceracer.totgu.com/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="./play/assets/UI/Chunky%20Space%20Racer%20Toy%20Logo.webp">
+<style>
+  :root{
+    --bg:#060b16; --panel:#071522; --panel-2:#0d2335; --line:#365b72;
+    --cream:#fff1c7; --gold:#ffbf34; --amber:#ffb51b; --magenta:#d5239f; --purple:#631477;
+    --cyan:#54e5ff; --muted:#b4c9de; --dim:#8ca8bd;
+    --display:"Fredoka",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--muted);font:16px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+  img{max-width:100%;display:block}
+  a{color:var(--cyan)}
+  .wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+  h2{font:700 clamp(30px,4.4vw,44px)/1.1 var(--display);color:var(--cream);margin:0 0 8px;letter-spacing:.01em}
+  .kicker{font:600 13px/1 var(--display);letter-spacing:.22em;text-transform:uppercase;color:var(--cyan);margin:0 0 12px}
+  .lede{max-width:60ch;margin:0 0 36px}
+  section{padding:84px 0}
+
+  /* Back link, styled like the game's Home button */
+  .back{position:fixed;z-index:20;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));
+    padding:8px 14px;border-radius:999px;background:rgba(7,21,34,.85);border:2px solid var(--line);color:var(--cream);
+    text-decoration:none;font:700 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.04em;
+    backdrop-filter:blur(4px)}
+  .back:hover{border-color:var(--cyan)}
+  .back:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+
+  /* Hero */
+  .hero{position:relative;min-height:100vh;min-height:100svh;display:grid;place-items:center;text-align:center;overflow:hidden;
+    padding:96px 20px 72px;isolation:isolate}
+  .hero::before{content:"";position:absolute;inset:0;z-index:-2;background:url("./play/assets/Backgrounds/Orbital%20Arena%20-%20Level%201.webp") center/cover no-repeat}
+  .hero::after{content:"";position:absolute;inset:0;z-index:-1;
+    background:linear-gradient(180deg,rgba(6,11,22,.45) 0%,rgba(6,11,22,.2) 40%,rgba(6,11,22,.8) 82%,var(--bg) 100%)}
+  .hero-logo{width:min(640px,88vw);height:auto;margin:0 auto 18px;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6))}
+  .tagline{font:600 min(24px,3.7vw)/1.35 var(--display);color:var(--cream);margin:0 auto 34px;
+    text-shadow:0 2px 12px rgba(0,0,0,.8)}
+  .tagline span{display:block;white-space:nowrap}
+  .btn{display:inline-flex;align-items:center;gap:12px;font:700 22px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;
+    text-decoration:none;color:#fff4cb;background:var(--magenta);border:4px solid var(--amber);border-radius:22px;padding:18px 34px;
+    box-shadow:0 6px 0 var(--purple),0 12px 34px rgba(213,35,159,.45);transition:transform .12s,box-shadow .12s;text-shadow:0 2px 0 var(--purple)}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 8px 0 var(--purple),0 16px 40px rgba(213,35,159,.6)}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--purple),0 6px 20px rgba(213,35,159,.4)}
+  .btn:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}
+  .btn svg{width:22px;height:22px}
+  .btn-ghost{background:transparent;border-color:var(--line);box-shadow:none;color:var(--cream);font-size:16px;padding:12px 20px;text-shadow:none}
+  .btn-ghost:hover{border-color:var(--cyan);box-shadow:none}
+  .hero-actions{display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .hero-note{margin:22px 0 0;font-size:14px;color:var(--dim)}
+  .top-score{display:inline-flex;gap:8px;align-items:center;margin-top:28px;padding:8px 16px;border-radius:999px;
+    background:rgba(7,21,34,.8);border:2px solid var(--line);font:600 15px var(--display);color:var(--cream)}
+  .top-score b{color:var(--gold)}
+  .top-score[hidden]{display:none}
+  .scroll-how{display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;margin:34px auto 0;
+    font:600 16px/1 var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--cyan);text-decoration:none}
+  .scroll-how svg{width:36px;height:36px;animation:nudge 1.8s ease-in-out infinite}
+  .scroll-how:hover{color:var(--cream)}
+  .scroll-how:focus-visible{outline:3px solid var(--cyan);outline-offset:6px;border-radius:8px}
+  @keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+
+  /* How to play */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;counter-reset:step}
+  .step{background:var(--panel);border:2px solid var(--line);border-radius:24px;padding:28px 26px 26px;position:relative}
+  .step::before{counter-increment:step;content:counter(step);position:absolute;top:-18px;left:22px;width:40px;height:40px;border-radius:50%;
+    display:grid;place-items:center;background:var(--magenta);border:3px solid var(--amber);color:#fff4cb;font:700 19px var(--display)}
+  .step h3{font:700 23px/1.2 var(--display);color:var(--cream);margin:12px 0 8px}
+  .step p{margin:0}
+  .step .art{height:92px;display:grid;place-items:center;margin:4px 0 6px}
+  .step .art img{max-height:92px;width:auto}
+  .controls{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:28px;padding:18px 22px;border-radius:18px;background:var(--panel-2);border:1px solid var(--line)}
+  .controls span{display:flex;align-items:center;gap:10px}
+  kbd{font:600 13px ui-monospace,Consolas,monospace;color:var(--cream);background:#14324a;border:1px solid var(--line);border-bottom-width:3px;border-radius:7px;padding:3px 8px}
+
+  /* Sectors */
+  .sectors{background:linear-gradient(180deg,var(--bg),#0a1424 50%,var(--bg))}
+  .sector-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+  .sector{margin:0;position:relative;border-radius:18px;overflow:hidden;border:2px solid var(--line);aspect-ratio:16/10;background:var(--panel)}
+  .sector img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+  .sector:hover img{transform:scale(1.06)}
+  .sector figcaption{position:absolute;inset:auto 0 0;padding:28px 14px 12px;background:linear-gradient(transparent,rgba(4,8,16,.92));
+    font:700 17px/1.2 var(--display);color:var(--cream)}
+  .sector figcaption small{display:block;font:600 11px/1 var(--display);letter-spacing:.2em;color:var(--gold);margin-bottom:5px}
+  .rivals{display:flex;flex-wrap:wrap;gap:14px;margin-top:40px;align-items:center}
+  .rivals p{margin:0 12px 0 0;font:600 18px var(--display);color:var(--cream)}
+  .rival{width:86px;height:86px;border-radius:18px;background:var(--panel);border:2px solid var(--line);display:grid;place-items:center;padding:10px}
+  .rival img{max-height:64px;width:auto}
+
+  /* Leaderboard */
+  .board-layout{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;align-items:start}
+  .board{background:var(--panel);border:3px solid var(--amber);border-radius:26px;padding:22px;box-shadow:0 0 0 6px rgba(255,181,27,.08)}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tab{flex:1;font:700 15px var(--display);letter-spacing:.06em;text-transform:uppercase;padding:10px;border-radius:12px;cursor:pointer;
+    background:var(--panel-2);color:var(--dim);border:2px solid transparent}
+  .tab[aria-selected=true]{color:var(--cream);border-color:var(--line);background:#14324a}
+  .tab:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th{font:600 11px var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--dim);text-align:left;padding:6px 10px}
+  th:last-child,td:last-child{text-align:right}
+  td{padding:10px;border-top:1px solid rgba(54,91,114,.5);color:var(--cream)}
+  td.rank{width:52px;font:700 18px var(--display);color:var(--dim)}
+  td.who{font:800 20px ui-monospace,Consolas,monospace;letter-spacing:.2em}
+  td.pts{font:700 22px var(--display);color:var(--gold)}
+  td.when{font-size:13px;color:var(--dim);white-space:nowrap}
+  tr.r1 td.rank{color:var(--gold)} tr.r2 td.rank{color:#d7e3ee} tr.r3 td.rank{color:#e39a5b}
+  .board-empty{text-align:center;padding:36px 10px;color:var(--dim)}
+  .board-side h3{font:700 24px var(--display);color:var(--cream);margin:0 0 10px}
+  .board-side ul{padding-left:20px;margin:0 0 26px}
+  .board-side li{margin-bottom:6px}
+
+  footer{border-top:1px solid #12263a;padding:32px 0 44px;font-size:14px;color:var(--dim)}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
+
+  @media (max-width:860px){
+    .steps{grid-template-columns:1fr;gap:30px}
+    .board-layout{grid-template-columns:1fr}
+    section{padding:64px 0}
+    td.when,th.when{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<a class="back" href="https://totgu.com/arcade">◀ Back to TOtGU Arcade</a>
+
+<header class="hero">
+  <div>
+    <h1 style="margin:0"><img class="hero-logo" src="./play/assets/UI/Chunky%20Space%20Racer%20Toy%20Logo.webp" alt="Space Racer" width="2032" height="774"></h1>
+    <p class="tagline"><span>Slide through the glowing lane, dodge rival ships,</span> <span>and see how far you can race.</span></p>
+    <div class="hero-actions">
+      <a class="btn" href="./play/">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
+        Launch game
+      </a>
+      <a class="btn btn-ghost" href="#leaderboard">Leaderboard</a>
+    </div>
+    <p class="hero-note">Free in your browser. Works with a mouse or touch screen.</p>
+    <div class="top-score" id="top-score" hidden></div>
+    <a class="scroll-how" href="#how">How to play
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </div>
+</header>
+
+<main>
+  <section id="how">
+    <div class="wrap">
+      <p class="kicker">How to play</p>
+      <h2>Easy to learn. Hard to put down.</h2>
+      <p class="lede">Every run starts the same way: park your ship, wait for the countdown, and hold your nerve as traffic gets faster.</p>
+      <div class="steps">
+        <article class="step">
+          <div class="art"><img src="./play/assets/Player/player-ship.webp" alt="" loading="lazy"></div>
+          <h3>Line up</h3>
+          <p>Move your ship into the glowing starting area at the bottom of the track. Hold it there for the 3-2-1 countdown.</p>
+        </article>
+        <article class="step">
+          <div class="art"><img src="./play/assets/Ships/Pink-Dart.webp" alt="" loading="lazy"></div>
+          <h3>Slide and dodge</h3>
+          <p>Stay inside the glowing lane and weave between rival ships. Every ship you pass is a point. Touch one, or the track's edge, and your run is over.</p>
+        </article>
+        <article class="step">
+          <div class="art"><img src="./play/assets/Ships/Yellow-Pod.webp" alt="" loading="lazy"></div>
+          <h3>Go the distance</h3>
+          <p>Every 25 ships you warp to a new sector, and the traffic keeps speeding up. Clear all seven and you start your next lap.</p>
+        </article>
+      </div>
+      <div class="controls" aria-label="Controls">
+        <span><kbd>Mouse</kbd> or <kbd>Touch</kbd> steer your ship</span>
+        <span><kbd>Enter</kbd> or <kbd>Space</kbd> start a run</span>
+        <span>Leave the glowing area mid-race to pause</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="sectors" id="sectors">
+    <div class="wrap">
+      <p class="kicker">The course</p>
+      <h2>Seven sectors of space</h2>
+      <p class="lede">Each sector is 25 ships long. Make it through Crimson Rift and the course loops around for another lap, only faster.</p>
+      <div class="sector-grid" id="sector-grid"></div>
+      <div class="rivals">
+        <p>Know your rivals:</p>
+        <div class="rival" title="Orange Fork"><img src="./play/assets/Ships/Orange-Fork.webp" alt="Orange Fork" loading="lazy"></div>
+        <div class="rival" title="Pink Dart"><img src="./play/assets/Ships/Pink-Dart.webp" alt="Pink Dart" loading="lazy"></div>
+        <div class="rival" title="Purple Manta"><img src="./play/assets/Ships/Purple-Manta.webp" alt="Purple Manta" loading="lazy"></div>
+        <div class="rival" title="Yellow Pod"><img src="./play/assets/Ships/Yellow-Pod.webp" alt="Yellow Pod" loading="lazy"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="leaderboard">
+    <div class="wrap board-layout">
+      <div>
+        <p class="kicker">High scores</p>
+        <h2>Leaderboard</h2>
+        <p class="lede" style="margin-bottom:24px">The top racers by ships passed in a single run.</p>
+        <div class="board">
+          <div class="tabs" role="tablist" aria-label="Leaderboard range">
+            <button class="tab" role="tab" aria-selected="true" data-range="all">All time</button>
+            <button class="tab" role="tab" aria-selected="false" data-range="week">This week</button>
+          </div>
+          <div id="board-body" aria-live="polite"><p class="board-empty">Loading scores&hellip;</p></div>
+        </div>
+      </div>
+      <aside class="board-side">
+        <h3>Get on the board</h3>
+        <ul>
+          <li>Finish a run and the game asks for your initials.</li>
+          <li>Enter up to three letters or numbers and post your score.</li>
+          <li>Ranked by ships passed. Ties go to whoever got there first.</li>
+        </ul>
+        <a class="btn" href="./play/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
+          Launch game
+        </a>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Space Racer &middot; From the folks at <a href="https://totgu.com">Too Old to Grow Up</a></span>
+    <span>&copy; <span data-year></span></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const sectors = ["Orbital Arena", "Orbital City", "Cratered Moon", "Amber Orbit", "Nebula Raceway", "Turquoise Canyon", "Crimson Rift"];
+  const files = ["Orbital Arena - Level 1", "Orbital City - Level 2", "Cratered moon - Level 3", "Amber Orbit - Level 4",
+                 "Nebula Raceway - Level 5", "Turquoise Canyon - Level 6", "Crimson Rift - Level 7"];
+  document.getElementById("sector-grid").innerHTML = files.map((f, i) => `
+    <figure class="sector">
+      <img src="./play/assets/Backgrounds/${encodeURIComponent(f)}.webp" alt="" loading="lazy">
+      <figcaption><small>SECTOR ${i + 1} &middot; SHIPS ${i * 25}&ndash;${i * 25 + 24}</small>${sectors[i]}</figcaption>
+    </figure>`).join("");
+
+  document.querySelector("[data-year]").textContent = new Date().getFullYear();
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ago = (t) => {
+    const s = (Date.now() - t) / 1000;
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.floor(s / 60) + " min ago";
+    if (s < 86400) return Math.floor(s / 3600) + " hr ago";
+    if (s < 86400 * 30) return Math.floor(s / 86400) + " days ago";
+    return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  };
+  const body = document.getElementById("board-body");
+  const mine = localStorage.getItem("spaceracer:initials");
+
+  async function load(range) {
+    body.innerHTML = '<p class="board-empty">Loading scores&hellip;</p>';
+    try {
+      const r = await fetch(`/api/scores?range=${range}&limit=10`);
+      if (!r.ok) throw new Error();
+      const { scores } = await r.json();
+      if (range === "all") {
+        const top = document.getElementById("top-score");
+        if (scores.length) { top.innerHTML = `Top score: <b>${scores[0].score}</b> by ${esc(scores[0].initials)}`; top.hidden = false; }
+      }
+      if (!scores.length) {
+        body.innerHTML = `<p class="board-empty">No scores ${range === "week" ? "this week" : "yet"}. Be the first on the board!</p>`;
+        return;
+      }
+      body.innerHTML = `<table>
+        <thead><tr><th>#</th><th>Racer</th><th class="when">When</th><th>Ships</th></tr></thead>
+        <tbody>${scores.map((s, i) => `<tr class="r${i + 1}">
+          <td class="rank">${i + 1}</td>
+          <td class="who">${esc(s.initials)}${mine && s.initials === mine ? ' <span style="font:600 11px var(--display);letter-spacing:.1em;color:var(--cyan)">YOU?</span>' : ""}</td>
+          <td class="when">${ago(s.created_at)}${s.lap > 1 ? ` &middot; lap ${s.lap}` : ""}</td>
+          <td class="pts">${s.score}</td></tr>`).join("")}</tbody></table>`;
+    } catch {
+      body.innerHTML = '<p class="board-empty">The leaderboard is taking a pit stop. Try again in a bit.</p>';
+    }
+  }
+
+  document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t === tab));
+    load(tab.dataset.range);
+  }));
+  load("all");
+})();
+</script>
+</body>
+</html>
